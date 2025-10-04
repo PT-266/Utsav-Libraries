@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 Utsav Libraries</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2&family=Mukta&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Georgia', serif;
+    background: #FFF3E0;
+    color: #4B3832;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: linear-gradient(45deg, #FF4500, #FFD700);
+    padding: 20px;
+    text-align: center;
+    font-family: 'Brush Script MT', cursive;
+    font-size: 3em;
+    color: white;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+  }
+  nav {
+    display: flex;
+    justify-content: center;
+    background: #B22222;
+  }
+  nav button {
+    background: none;
+    border: none;
+    color: white;
+    padding: 15px 25px;
+    cursor: pointer;
+    font-size: 1.1em;
+    transition: background 0.3s;
+  }
+  nav button:hover {
+    background: #FF9933;
+  }
+  section {
+    display: none;
+    padding: 20px;
+  }
+  section.active {
+    display: block;
+  }
+  .card {
+    background: #FFF8E1;
+    margin: 10px 0;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  input, select {
+    padding: 8px;
+    margin: 5px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+  button.submit {
+    background: #40E0D0;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    color: #4B3832;
+    font-weight: bold;
+  }
+  button.submit:hover {
+    background: #20B2AA;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  table, th, td {
+    border: 1px solid #B22222;
+  }
+  th, td {
+    padding: 8px;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+<header>
+  📚 Utsav Libraries
+</header>
+
+
+<nav>
+  <button onclick="showTab('members')">Members</button>
+  <button onclick="showTab('books')">Books</button>
+  <button onclick="showTab('lend')">Lend</button>
+  <button onclick="showTab('return')">Return</button>
+</nav>
+
+<section id="members">
+  <h2>Add Member</h2>
+  <input type="text" id="memberId" placeholder="Card ID">
+  <input type="text" id="memberName" placeholder="Name">
+  <button class="submit" onclick="addMember()">Add Member</button>
+  <h3>Members</h3>
+  <div id="membersList"></div>
+</section>
+
+<section id="books">
+  <h2>Add Book</h2>
+  <input type="text" id="bookId" placeholder="Book ID">
+  <input type="text" id="bookTitle" placeholder="Title">
+  <button class="submit" onclick="addBook()">Add Book</button>
+  <h3>Books</h3>
+  <div id="booksList"></div>
+</section>
+
+<section id="lend">
+  <h2>Lend Book</h2>
+  <select id="lendMember"></select>
+  <select id="lendBook"></select>
+  <button class="submit" onclick="lendBook()">Lend</button>
+  <h3>Current Loans</h3>
+  <div id="loansList"></div>
+</section>
+
+<section id="return">
+  <h2>Return Book</h2>
+  <select id="returnLoan"></select>
+  <button class="submit" onclick="returnBook()">Return</button>
+</section>
+
+<script>
+  let members = JSON.parse(localStorage.getItem('members')||'[]');
+  let books = JSON.parse(localStorage.getItem('books')||'[]');
+  let loans = JSON.parse(localStorage.getItem('loans')||'[]');
+
+  function showTab(tab){
+    document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+    document.getElementById(tab).classList.add('active');
+    refresh();
+  }
+
+  function addMember(){
+    let id = document.getElementById('memberId').value;
+    let name = document.getElementById('memberName').value;
+    if(!id || !name) return;
+    members.push({id,name});
+    localStorage.setItem('members',JSON.stringify(members));
+    document.getElementById('memberId').value='';
+    document.getElementById('memberName').value='';
+    refresh();
+  }
+
+  function addBook(){
+    let id = document.getElementById('bookId').value;
+    let title = document.getElementById('bookTitle').value;
+    if(!id || !title) return;
+    books.push({id,title,available:true});
+    localStorage.setItem('books',JSON.stringify(books));
+    document.getElementById('bookId').value='';
+    document.getElementById('bookTitle').value='';
+    refresh();
+  }
+
+  function lendBook(){
+    let memberId = document.getElementById('lendMember').value;
+    let bookId = document.getElementById('lendBook').value;
+    if(!memberId || !bookId) return;
+    let due = new Date();
+    due.setDate(due.getDate()+28);
+    loans.push({memberId,bookId,due:due.toISOString().split('T')[0]});
+    books.find(b=>b.id===bookId).available=false;
+    localStorage.setItem('loans',JSON.stringify(loans));
+    localStorage.setItem('books',JSON.stringify(books));
+    refresh();
+  }
+
+  function returnBook(){
+    let loanIndex = document.getElementById('returnLoan').value;
+    if(loanIndex==='') return;
+    let loan = loans[loanIndex];
+    let due = new Date(loan.due);
+    let now = new Date();
+    let fine = (now>due)?0.25:0;
+    alert(`Returned book. Fine: €${fine.toFixed(2)}`);
+    books.find(b=>b.id===loan.bookId).available=true;
+    loans.splice(loanIndex,1);
+    localStorage.setItem('loans',JSON.stringify(loans));
+    localStorage.setItem('books',JSON.stringify(books));
+    refresh();
+  }
+
+  function refresh(){
+    document.getElementById('membersList').innerHTML = members.map(m=>`<div class='card'>${m.id} - ${m.name}</div>`).join('');
+    document.getElementById('booksList').innerHTML = books.map(b=>`<div class='card'>${b.id} - ${b.title} (${b.available?'Available':'Lent'})</div>`).join('');
+    
+    let lendMemberSelect = document.getElementById('lendMember');
+    lendMemberSelect.innerHTML = members.map(m=>`<option value='${m.id}'>${m.name} (${m.id})</option>`).join('');
+    let lendBookSelect = document.getElementById('lendBook');
+    lendBookSelect.innerHTML = books.filter(b=>b.available).map(b=>`<option value='${b.id}'>${b.title} (${b.id})</option>`).join('');
+    
+    document.getElementById('loansList').innerHTML = loans.map((l,i)=>{
+      let member = members.find(m=>m.id===l.memberId);
+      let book = books.find(b=>b.id===l.bookId);
+      return `<div class='card'>${member.name} has ${book.title} (due ${l.due})</div>`
+    }).join('');
+
+    let returnSelect = document.getElementById('returnLoan');
+    returnSelect.innerHTML = loans.map((l,i)=>{
+      let member = members.find(m=>m.id===l.memberId);
+      let book = books.find(b=>b.id===l.bookId);
+      return `<option value='${i}'>${member.name} - ${book.title}</option>`
+    }).join('');
+  }
+
+  showTab('members');
+</script>
+<img src="logo.jpeg" alt="Library Logo" style="
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    height: 40px;
+    width: auto;
+    border-radius: 8px;
+    border: 2px solid #FFD700;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    z-index: 1000;">
+
+</body>
+</html>
